@@ -1,0 +1,959 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QUEST ADVENTURE</title>
+
+  <style>
+    /* =========================
+       基本設定
+    ========================= */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Arial", "Meiryo", sans-serif;
+      color: #f5e9c8;
+      background:
+        radial-gradient(circle at top left, #315c54, transparent 45%),
+        linear-gradient(135deg, #102d32, #101b32 65%, #241d35);
+      padding: 16px;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    /* =========================
+       全体レイアウト
+    ========================= */
+    .game-container {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .game-title {
+      text-align: center;
+      margin: 0 0 4px;
+      color: #f7d77b;
+      font-size: clamp(24px, 3vw, 34px);
+      letter-spacing: 3px;
+      text-shadow: 2px 3px 0 #583e23;
+    }
+
+    .game-subtitle {
+      text-align: center;
+      margin: 0 0 16px;
+      color: #c6d7c9;
+      font-size: 13px;
+    }
+
+    .main-layout {
+      display: grid;
+      grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.4fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .right-column {
+      min-width: 0;
+    }
+
+    /* =========================
+       パネル共通デザイン
+    ========================= */
+    .panel {
+      background: rgba(20, 31, 48, 0.94);
+      border: 2px solid #a77b3e;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow:
+        0 5px 0 #392d25,
+        0 8px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-title {
+      margin: 0 0 14px;
+      padding-bottom: 9px;
+      color: #f7d77b;
+      font-size: 17px;
+      border-bottom: 1px solid #80613a;
+    }
+
+    /* =========================
+       プレイヤーステータス
+    ========================= */
+    .player-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .player-icon {
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(145deg, #d7a94e, #805326);
+      border: 3px solid #f6d77d;
+      border-radius: 50%;
+      font-size: 28px;
+    }
+
+    .player-name {
+      color: #fff1c7;
+      font-size: 17px;
+      font-weight: bold;
+    }
+
+    .player-rank {
+      margin-top: 4px;
+      color: #b8d5c4;
+      font-size: 13px;
+    }
+
+    .level-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 12px 0 7px;
+      font-weight: bold;
+    }
+
+    .level-number {
+      color: #f7d77b;
+      font-size: 21px;
+    }
+
+    .exp-text {
+      color: #d7e3d8;
+      font-size: 12px;
+    }
+
+    .exp-bar-background {
+      height: 16px;
+      overflow: hidden;
+      background: #29313b;
+      border: 1px solid #8b744f;
+      border-radius: 20px;
+    }
+
+    .exp-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #5bc77b, #d4e66c);
+      border-radius: 20px;
+      transition: width 0.3s ease;
+    }
+
+    .exp-note {
+      margin: 8px 0 0;
+      color: #b7c7bd;
+      font-size: 11px;
+      text-align: right;
+    }
+
+    /* =========================
+       クエスト登録
+    ========================= */
+    .quest-form {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .input-label {
+      color: #e7d6ae;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .quest-input,
+    .date-input {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 11px;
+      color: #26313a;
+      background: #fffdf4;
+      border: 2px solid #b68c4c;
+      border-radius: 7px;
+      outline: none;
+    }
+
+    .quest-input:focus,
+    .date-input:focus {
+      border-color: #f7d77b;
+      box-shadow: 0 0 0 3px rgba(247, 215, 123, 0.2);
+    }
+
+    .add-button {
+      min-height: 43px;
+      margin-top: 3px;
+      color: #302414;
+      background: linear-gradient(#f5d77d, #c18a3d);
+      border: 2px solid #f7df9c;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #68451f;
+      transition: transform 0.1s, filter 0.1s;
+    }
+
+    .add-button:hover {
+      filter: brightness(1.1);
+    }
+
+    .add-button:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #68451f;
+    }
+
+    /* =========================
+       クエスト一覧
+    ========================= */
+    .quest-list-panel {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .quest-summary {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: -3px 0 12px;
+      color: #d4e2d5;
+      font-size: 12px;
+    }
+
+    .quest-summary strong {
+      color: #f7d77b;
+    }
+
+    .quest-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .quest-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px;
+      background: #263747;
+      border: 1px solid #60745f;
+      border-radius: 8px;
+    }
+
+    .quest-checkbox {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      accent-color: #71c78a;
+      cursor: pointer;
+    }
+
+    .quest-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .quest-name {
+      display: block;
+      overflow-wrap: anywhere;
+      color: #fff4d5;
+      font-size: 14px;
+    }
+
+    .quest-deadline {
+      display: block;
+      margin-top: 4px;
+      color: #c1d0c2;
+      font-size: 11px;
+    }
+
+    .quest-item.completed {
+      background: #1d2c31;
+      border-color: #52635b;
+    }
+
+    .quest-item.completed .quest-name {
+      color: #a0aaa5;
+      text-decoration: line-through;
+    }
+
+    .quest-item.completed .quest-deadline {
+      color: #899991;
+    }
+
+    .delete-button {
+      flex-shrink: 0;
+      padding: 7px 9px;
+      color: #fff;
+      background: #944a43;
+      border: 1px solid #d68b78;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .delete-button:hover {
+      background: #b85a50;
+    }
+
+    .empty-message {
+      padding: 35px 12px;
+      color: #bdcabe;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .all-clear {
+      padding: 18px 10px;
+      color: #f7d77b;
+      text-align: center;
+      font-weight: bold;
+      font-size: 17px;
+    }
+
+    /* =========================
+       ゲームの説明
+    ========================= */
+    .game-rules {
+      margin-top: 16px;
+      padding: 10px 13px;
+      color: #bdcabe;
+      background: rgba(15, 25, 38, 0.65);
+      border: 1px solid #675538;
+      border-radius: 9px;
+      font-size: 11px;
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    /* =========================
+       キーボード操作
+    ========================= */
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #fff0a6;
+      outline-offset: 3px;
+    }
+
+    /* =========================
+       画面が小さい場合
+    ========================= */
+    @media (max-width: 700px) {
+      body {
+        padding: 12px;
+      }
+
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .quest-list-panel {
+        min-height: 300px;
+      }
+
+      .game-rules {
+        margin-top: 12px;
+      }
+    }
+
+    /* =========================
+       高さが小さい画面
+    ========================= */
+    @media (min-width: 701px) and (max-height: 760px) {
+      body {
+        padding: 9px;
+      }
+
+      .game-subtitle {
+        margin-bottom: 9px;
+      }
+
+      .panel {
+        padding: 12px;
+      }
+
+      .main-layout,
+      .left-column {
+        gap: 10px;
+      }
+
+      .panel-title {
+        margin-bottom: 9px;
+      }
+
+      .game-rules {
+        margin-top: 10px;
+        padding: 7px 10px;
+      }
+
+      .quest-item {
+        padding: 7px 9px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="game-container">
+
+    <h1 class="game-title">⚔ QUEST ADVENTURE ⚔</h1>
+    <p class="game-subtitle">
+      クエストをクリアして、伝説の冒険者を目指そう！
+    </p>
+
+    <div class="main-layout">
+
+      <!-- 左側：ステータスとクエスト登録 -->
+      <div class="left-column">
+
+        <!-- プレイヤーステータス -->
+        <section class="panel">
+          <h2 class="panel-title">🛡 プレイヤーステータス</h2>
+
+          <div class="player-header">
+            <div class="player-icon">⚔️</div>
+            <div>
+              <div class="player-name">冒険者</div>
+              <div class="player-rank" id="rankName">
+                見習い冒険者
+              </div>
+            </div>
+          </div>
+
+          <div class="level-line">
+            <span>LEVEL</span>
+            <span class="level-number" id="levelNumber">Lv.1</span>
+          </div>
+
+          <div class="exp-bar-background"
+               role="progressbar"
+               aria-label="次のレベルまでの経験値"
+               aria-valuemin="0"
+               aria-valuemax="100"
+               aria-valuenow="0"
+               id="expProgress">
+            <div class="exp-bar" id="expBar"></div>
+          </div>
+
+          <div class="level-line">
+            <span class="exp-text">経験値</span>
+            <span class="exp-text" id="expText">0 / 100 EXP</span>
+          </div>
+
+          <p class="exp-note">
+            クエスト達成で +10 EXP
+          </p>
+        </section>
+
+        <!-- 新しいクエストを登録 -->
+        <section class="panel">
+          <h2 class="panel-title">📜 新しいクエストを登録</h2>
+
+          <form class="quest-form" id="questForm">
+            <label class="input-label" for="questInput">
+              クエスト名
+            </label>
+
+            <input
+              type="text"
+              id="questInput"
+              class="quest-input"
+              placeholder="新しいクエストを入力"
+              aria-label="新しいクエストを入力"
+              maxlength="100"
+              autocomplete="off"
+            >
+
+            <label class="input-label" for="deadlineInput">
+              期限（任意）
+            </label>
+
+            <input
+              type="date"
+              id="deadlineInput"
+              class="date-input"
+              aria-label="クエストの期限"
+            >
+
+            <button type="submit" class="add-button">
+              ＋ クエストを追加
+            </button>
+          </form>
+        </section>
+
+      </div>
+
+      <!-- 右側：クエスト一覧 -->
+      <div class="right-column">
+        <section class="panel quest-list-panel">
+          <h2 class="panel-title">⚔ 冒険者のクエスト一覧</h2>
+
+          <div class="quest-summary">
+            <span>
+              残りのクエスト：
+              <strong id="remainingCount">0</strong>
+            </span>
+            <span>
+              全クエスト：
+              <strong id="totalCount">0</strong>
+            </span>
+          </div>
+
+          <ul class="quest-list" id="questList"></ul>
+
+          <p class="empty-message" id="emptyMessage">
+            まだクエストがありません。<br>
+            左側から新しいクエストを登録しよう！
+          </p>
+
+          <div class="all-clear" id="allClear" hidden>
+            🎉 ALL QUEST CLEAR! 🎉
+            <br>
+            すべてのクエストを達成した！
+          </div>
+        </section>
+      </div>
+
+    </div>
+
+    <div class="game-rules">
+      <strong>📖 冒険のルール</strong><br>
+      クエストを達成すると +10 EXP！<br>
+      100 EXP 貯まるとレベルアップ！<br>
+      クエストを削除しても、獲得した経験値は残ります。
+    </div>
+
+  </main>
+
+  <script>
+    /* =========================
+       設定
+    ========================= */
+
+    const EXP_PER_TASK = 10;
+    const EXP_PER_LEVEL = 100;
+
+    const TODO_STORAGE_KEY = "myTodos";
+    const EXP_STORAGE_KEY = "myTotalExp";
+
+    /* =========================
+       HTML要素の取得
+    ========================= */
+
+    const questForm = document.getElementById("questForm");
+    const questInput = document.getElementById("questInput");
+    const deadlineInput = document.getElementById("deadlineInput");
+
+    const questList = document.getElementById("questList");
+    const emptyMessage = document.getElementById("emptyMessage");
+    const allClear = document.getElementById("allClear");
+
+    const remainingCount = document.getElementById("remainingCount");
+    const totalCount = document.getElementById("totalCount");
+
+    const levelNumber = document.getElementById("levelNumber");
+    const rankName = document.getElementById("rankName");
+    const expText = document.getElementById("expText");
+    const expBar = document.getElementById("expBar");
+    const expProgress = document.getElementById("expProgress");
+
+    /* =========================
+       データの読み込み
+    ========================= */
+
+    function loadTodos() {
+      try {
+        const savedTodos = localStorage.getItem(TODO_STORAGE_KEY);
+
+        if (!savedTodos) {
+          return [];
+        }
+
+        const parsedTodos = JSON.parse(savedTodos);
+
+        if (!Array.isArray(parsedTodos)) {
+          return [];
+        }
+
+        return parsedTodos
+          .filter(todo =>
+            todo &&
+            typeof todo.text === "string"
+          )
+          .map(todo => ({
+            id: typeof todo.id === "string"
+              ? todo.id
+              : createId(),
+
+            text: todo.text,
+
+            completed: todo.completed === true,
+
+            deadline: typeof todo.deadline === "string"
+              ? todo.deadline
+              : ""
+          }));
+
+      } catch (error) {
+        console.warn("クエストの読み込みに失敗しました。", error);
+        return [];
+      }
+    }
+
+    function loadTotalExp() {
+      try {
+        const savedExp = Number(
+          localStorage.getItem(EXP_STORAGE_KEY)
+        );
+
+        if (
+          Number.isFinite(savedExp) &&
+          savedExp >= 0
+        ) {
+          return Math.floor(savedExp);
+        }
+
+        return 0;
+
+      } catch (error) {
+        console.warn("経験値の読み込みに失敗しました。", error);
+        return 0;
+      }
+    }
+
+    let todos = loadTodos();
+    let totalExp = loadTotalExp();
+
+    /* =========================
+       データの保存
+    ========================= */
+
+    function saveTodos() {
+      try {
+        localStorage.setItem(
+          TODO_STORAGE_KEY,
+          JSON.stringify(todos)
+        );
+      } catch (error) {
+        console.warn("クエストの保存に失敗しました。", error);
+      }
+    }
+
+    function saveTotalExp() {
+      try {
+        localStorage.setItem(
+          EXP_STORAGE_KEY,
+          String(totalExp)
+        );
+      } catch (error) {
+        console.warn("経験値の保存に失敗しました。", error);
+      }
+    }
+
+    /* =========================
+       IDの作成
+    ========================= */
+
+    function createId() {
+      if (
+        typeof crypto !== "undefined" &&
+        typeof crypto.randomUUID === "function"
+      ) {
+        return crypto.randomUUID();
+      }
+
+      return Date.now().toString(36) +
+        Math.random().toString(36).slice(2);
+    }
+
+    /* =========================
+       レベルと称号の計算
+    ========================= */
+
+    function getRank(level) {
+      if (level >= 20) {
+        return "伝説の英雄";
+      }
+
+      if (level >= 15) {
+        return "伝説の冒険者";
+      }
+
+      if (level >= 10) {
+        return "熟練の冒険者";
+      }
+
+      if (level >= 5) {
+        return "一人前の冒険者";
+      }
+
+      if (level >= 3) {
+        return "冒険者";
+      }
+
+      return "見習い冒険者";
+    }
+
+    /* =========================
+       ステータスの表示
+    ========================= */
+
+    function updateGame() {
+      const level = Math.floor(
+        totalExp / EXP_PER_LEVEL
+      ) + 1;
+
+      const currentExp = totalExp % EXP_PER_LEVEL;
+
+      levelNumber.textContent = "Lv." + level;
+      rankName.textContent = getRank(level);
+
+      expText.textContent =
+        currentExp + " / " + EXP_PER_LEVEL + " EXP";
+
+      expBar.style.width = currentExp + "%";
+
+      expProgress.setAttribute(
+        "aria-valuenow",
+        String(currentExp)
+      );
+    }
+
+    /* =========================
+       クエスト一覧の表示
+    ========================= */
+
+    function renderTodos() {
+      questList.replaceChildren();
+
+      const remaining = todos.filter(
+        todo => !todo.completed
+      ).length;
+
+      remainingCount.textContent = remaining;
+      totalCount.textContent = todos.length;
+
+      emptyMessage.hidden = todos.length !== 0;
+
+      allClear.hidden = !(
+        todos.length > 0 &&
+        remaining === 0
+      );
+
+      todos.forEach(todo => {
+        const listItem = document.createElement("li");
+        listItem.className = "quest-item";
+
+        if (todo.completed) {
+          listItem.classList.add("completed");
+        }
+
+        /* チェックボックス */
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "quest-checkbox";
+        checkbox.checked = todo.completed;
+        checkbox.setAttribute(
+          "aria-label",
+          todo.text + "を完了にする"
+        );
+
+        checkbox.addEventListener("change", () => {
+          toggleTodo(todo.id);
+        });
+
+        /* クエストの内容 */
+        const content = document.createElement("div");
+        content.className = "quest-content";
+
+        const name = document.createElement("span");
+        name.className = "quest-name";
+        name.textContent = todo.text;
+
+        content.appendChild(name);
+
+        /* 期限 */
+        if (todo.deadline) {
+          const deadline = document.createElement("span");
+          deadline.className = "quest-deadline";
+
+          deadline.textContent =
+            "📅 期限：" + formatDate(todo.deadline);
+
+          content.appendChild(deadline);
+        }
+
+        /* 削除ボタン */
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = "削除";
+        deleteButton.setAttribute(
+          "aria-label",
+          todo.text + "を削除"
+        );
+
+        deleteButton.addEventListener("click", () => {
+          deleteTodo(todo.id);
+        });
+
+        listItem.appendChild(checkbox);
+        listItem.appendChild(content);
+        listItem.appendChild(deleteButton);
+
+        questList.appendChild(listItem);
+      });
+    }
+
+    /* =========================
+       日付の表示
+    ========================= */
+
+    function formatDate(dateString) {
+      const parts = dateString.split("-");
+
+      if (parts.length !== 3) {
+        return dateString;
+      }
+
+      return parts[0] + "年" +
+        Number(parts[1]) + "月" +
+        Number(parts[2]) + "日";
+    }
+
+    /* =========================
+       クエストの追加
+    ========================= */
+
+    questForm.addEventListener("submit", event => {
+      event.preventDefault();
+
+      const text = questInput.value.trim();
+      const deadline = deadlineInput.value;
+
+      if (text === "") {
+        questInput.focus();
+        return;
+      }
+
+      const newTodo = {
+        id: createId(),
+        text: text,
+        completed: false,
+        deadline: deadline
+      };
+
+      todos.push(newTodo);
+
+      saveTodos();
+      renderTodos();
+
+      questInput.value = "";
+      deadlineInput.value = "";
+
+      questInput.focus();
+    });
+
+    /* =========================
+       クエストの完了・取り消し
+    ========================= */
+
+    function toggleTodo(id) {
+      const todo = todos.find(
+        item => item.id === id
+      );
+
+      if (!todo) {
+        return;
+      }
+
+      const previousLevel = Math.floor(
+        totalExp / EXP_PER_LEVEL
+      ) + 1;
+
+      todo.completed = !todo.completed;
+
+      if (todo.completed) {
+        totalExp += EXP_PER_TASK;
+      } else {
+        totalExp = Math.max(
+          0,
+          totalExp - EXP_PER_TASK
+        );
+      }
+
+      saveTodos();
+      saveTotalExp();
+
+      updateGame();
+      renderTodos();
+
+      const newLevel = Math.floor(
+        totalExp / EXP_PER_LEVEL
+      ) + 1;
+
+      if (newLevel > previousLevel) {
+        alert(
+          "🎉 レベルアップ！ 🎉\n" +
+          "あなたは Lv." + newLevel +
+          " になりました！"
+        );
+      }
+    }
+
+    /* =========================
+       クエストの削除
+    ========================= */
+
+    function deleteTodo(id) {
+      todos = todos.filter(
+        todo => todo.id !== id
+      );
+
+      /*
+        クエストを削除しても、
+        獲得した経験値は減らさない。
+      */
+
+      saveTodos();
+      renderTodos();
+    }
+
+    /* =========================
+       初期表示
+    ========================= */
+
+    updateGame();
+    renderTodos();
+
+  </script>
+</body>
+</html>
